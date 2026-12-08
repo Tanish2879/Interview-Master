@@ -1,6 +1,7 @@
-const userModel = require("../models/usermodel")
+ const userModel = require("../models/usermodel")
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const tokenBlacklistModel = require("../models/blacklist.model")
 
 const registerUserController = async (req,res)=>{
     const {username , email , password } = req.body;
@@ -50,9 +51,8 @@ const registerUserController = async (req,res)=>{
 
 const loginUserController = async (req,res)=>{
     const {email , password } = req.body;
-
     const user = await userModel.findOne({email})
-
+    console.log("api is hititing")
     if(!user){
         return res.status(400).json({
             message: "invalid email or password"
@@ -82,6 +82,37 @@ const loginUserController = async (req,res)=>{
 
         }
     })
+}
+
+
+const logoutUserController = async (req,res)=>{
+
+    const token = req.cookies.token 
+    if(token){
+        await tokenBlacklistModel.create({token})
+    }
+    res.clearCookie("token")
+    res.status(200).json({
+        message:"User logout successfully"
+    })
+
 
 }
-module.exports = {registerUserController , loginUserController}
+
+
+const getMeController = async (req,res)=>{
+
+    const user = await userModel.findById(req.user.id)
+
+    res.status(200).json({
+        message:"User details are successfully fetched",
+        user:{
+            id: user._id,
+            username: user.username,
+            email: user.email
+
+        }
+    })
+
+}
+module.exports = {registerUserController , loginUserController , logoutUserController , getMeController}
